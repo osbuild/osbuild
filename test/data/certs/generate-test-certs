@@ -7,7 +7,7 @@ x509KeyGen ca
 x509KeyGen server
 x509KeyGen client
 x509SelfSign --notAfter "13 years" -t ca ca
-x509CertSign --notAfter "13 years" --CA ca -t webserver server
+x509CertSign --notAfter "13 years" --CA ca -t webserver --subjectAltName "DNS=localhost" server
 x509CertSign --notAfter "13 years" --CA ca -t webclient client
 
 openssl x509 -in ca/cert.pem -text -noout
