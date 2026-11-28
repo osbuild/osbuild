@@ -7,9 +7,14 @@ Files `cert{1,2}.pem` and `key{1,2}.pem` were generated via:
 ```
 $ openssl req -new -newkey rsa:2048  -nodes -x509  \
    -subj "/C=DE/ST=Berlin/L=Berlin/O=Org/CN=localhost"   \
+   -addext "subjectAltName=DNS:localhost" \
    -days 36500 \
    -keyout "key1.pem" -out "cert1.pem"
 ```
+
+Server certificates must include `DNS:localhost` in the Subject Alternative
+Name extension. curl no longer falls back to the Common Name for hostnames
+verification. See: https://github.com/curl/curl/commit/575afad2976e7ac7dc9bcee6a23d763477e92486
 
 The following files were generated via a shell script named `generate-test-certs` and can be used for MTLS testing:
 
