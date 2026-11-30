@@ -58,6 +58,8 @@ def _package_as_dict_depsolve(package: Package) -> dict:
 def _repository_as_dict(repository: Repository) -> dict:
     """
     Returns a dictionary representation of the repository. In v1, it is used only by the DEPSOLVE command.
+
+    The repository password is never shown.
     """
     return {
         "id": repository.repo_id,
@@ -72,6 +74,7 @@ def _repository_as_dict(repository: Repository) -> dict:
         "sslcacert": repository.sslcacert,
         "sslclientkey": repository.sslclientkey,
         "sslclientcert": repository.sslclientcert,
+        "username": repository.username,
     }
 
 

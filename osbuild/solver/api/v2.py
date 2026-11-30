@@ -107,6 +107,8 @@ def _repository_as_dict(repository: Repository) -> Dict[str, Any]:
 
     When repository.rhsm=True, SSL secret fields (sslcacert, sslclientkey, sslclientcert)
     are set to None as they contain host-specific RHSM secrets that should not be exposed.
+
+    The repository password is never shown.
     """
     d = {
         "id": repository.repo_id,
@@ -126,6 +128,7 @@ def _repository_as_dict(repository: Repository) -> Dict[str, Any]:
         "sslcacert": None if repository.rhsm else repository.sslcacert,
         "sslclientkey": None if repository.rhsm else repository.sslclientkey,
         "sslclientcert": None if repository.rhsm else repository.sslclientcert,
+        "username": repository.username,
     }
     return d
 

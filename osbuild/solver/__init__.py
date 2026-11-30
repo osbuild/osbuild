@@ -77,6 +77,9 @@ class SolverBase(Solver):
                 raise InvalidRequestError("The sslcacert, sslclientkey, and sslclientcert fields cannot be set "
                                           "when rhsm: true is specified")
 
+            if repo.username or repo.password:
+                raise InvalidRequestError("The username and password fields cannot be set when rhsm: true is specified")
+
             try:
                 secrets = subscriptions.get_secrets(repo_urls)
                 repo.sslcacert = secrets["ssl_ca_cert"]

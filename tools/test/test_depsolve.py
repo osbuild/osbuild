@@ -1542,6 +1542,7 @@ def assert_depsolve_api_v1_response(res, expected_pkgs, expected_repos, expected
             "sslclientcert",
             "sslclientkey",
             "sslverify",
+            "username",
         ]
         assert repo["gpgkeys"] == [TEST_KEY + repo["id"]]
         assert repo["sslverify"] is False
@@ -1608,6 +1609,7 @@ def assert_repository_v2(repo: dict):
         "gpgcheck", "repo_gpgcheck", "gpgkey", "sslverify",
         "sslcacert", "sslclientkey", "sslclientcert",
         "metadata_expire", "module_hotfixes", "rhsm",
+        "username",
     ])
     assert sorted(repo.keys()) == expected_keys
 

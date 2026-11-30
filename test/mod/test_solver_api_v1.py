@@ -193,6 +193,17 @@ TEST_REPOSITORIES = [
         sslclientkey="https://example.com/repo2/client.key",
         sslclientcert="https://example.com/repo2/client.crt",
     ),
+    Repository(
+        "repo3",
+        baseurl=["https://example.com/repo3"],
+        metalink="https://example.com/repo3/metalink",
+        mirrorlist="https://example.com/repo3/mirrorlist",
+        gpgcheck=False,
+        repo_gpgcheck=True,
+        gpgkey=["https://example.com/repo3/RPM-GPG-KEY"],
+        sslverify=False,
+        username="repo3-user",
+    ),
 ]
 
 
@@ -319,6 +330,7 @@ def test_solver_response_v1_depsolve(solver, modules, sbom, serializer):
             "sslclientcert",
             "sslclientkey",
             "sslverify",
+            "username",
         ]
         assert repo["id"] == TEST_REPOSITORIES[idx].repo_id
         assert repo["name"] == TEST_REPOSITORIES[idx].name
@@ -332,6 +344,7 @@ def test_solver_response_v1_depsolve(solver, modules, sbom, serializer):
         assert repo["sslcacert"] == TEST_REPOSITORIES[idx].sslcacert
         assert repo["sslclientkey"] == TEST_REPOSITORIES[idx].sslclientkey
         assert repo["sslclientcert"] == TEST_REPOSITORIES[idx].sslclientcert
+        assert repo["username"] == TEST_REPOSITORIES[idx].username
 
 
 @pytest.mark.parametrize("request_dict,expected_result,expected_error", [
