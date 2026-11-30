@@ -178,6 +178,37 @@ def test_rhsm_with_ssl_field_already_set_raises_error(tmp_path, ssl_field, ssl_v
             DummySolver(config, persistdir=tmp_path / "persist")
 
 
+@pytest.mark.parametrize("username,password", [
+    pytest.param("admin", None, id="only-user"),
+    pytest.param("admin", "foobar", id="both"),
+])
+def test_rhsm_with_user_pass_fields_already_set_raises_error(tmp_path, username, password):
+    """Test that InvalidRequestError is raised when rhsm=True and the user or password fields are already set."""
+    repo_kwargs = {
+        "repo_id": "rhel",
+        "baseurl": ["https://cdn.redhat.com/repo"],
+        "rhsm": True,
+        "username": username,
+        "password": password,
+    }
+    repo = Repository.from_request(**repo_kwargs)
+    config = SolverConfig(
+        arch="x86_64",
+        releasever="9",
+        cachedir=str(tmp_path / "cache"),
+        repos=[repo],
+    )
+
+    mock_subscriptions_instance = MagicMock()
+    with patch("osbuild.solver.Subscriptions") as mock_subscriptions:
+        mock_subscriptions.from_host_system.return_value = mock_subscriptions_instance
+        with pytest.raises(
+            InvalidRequestError,
+            match=r"The username and password fields cannot be set when rhsm: true is specified"
+        ):
+            DummySolver(config, persistdir=tmp_path / "persist")
+
+
 @pytest.mark.parametrize("mock_setup,expected_msg_pattern", [
     pytest.param(
         lambda mock: setattr(

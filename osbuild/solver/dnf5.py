@@ -144,7 +144,9 @@ def _dnf_repo_to_repository(
         priority=repo_cfg.get_priority_option().get_value(),
         cost=repo_cfg.get_cost_option().get_value(),
         skip_if_unavailable=repo_cfg.get_skip_if_unavailable_option().get_value(),
-        # username and password are intentionally omitted
+        # password is intentionally omitted, username can be used to see
+        # if basic auth secrets need to be set
+        username=get_string_option(repo_cfg.get_username_option()),
     )
 
 
