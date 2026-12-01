@@ -63,6 +63,7 @@ jobs:
           rm -f /usr/share/containers/storage.conf.d/00-vendor.conf
           # make sure something was actually flipped, and fail early if not
           grep -q '^driver = "vfs"' /usr/share/containers/storage.conf
+
           if [ "${{ matrix.test }}" == "parallel" ]; then
               # 4 is a bit arbitrary
               TEST_WORKERS="-n 4"
@@ -70,6 +71,11 @@ jobs:
           else
               # test_assemblers.py is run below
               TEST_CATEGORY="not test_stages.py and not test_assemblers.py"
+
+              # needs to be used with buildah
+              # buildah#6892
+              mkdir -p /var/tmp/buildah-tmp
+              mount -t tmpfs -o size=512m tmpfs /var/tmp/buildah-tmp || true
 
               # DNF python package can't be installed using pip in the tox environment.
               # We need to use the version from the system to test things.

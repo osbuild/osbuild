@@ -137,12 +137,20 @@ def make_container(tmp_path, fake_content, base="scratch"):
     COPY . .
     """
     fake_containerfile_path.write_text(container_file_content, encoding="utf8")
+    env = os.environ.copy()
+    # buildah puts the overlay for the build context under $TMPDIR
+    # point it at the tmpfs CI mounts there, but only for this call,
+    # so the rest of the tests keeps using the default temporary directory
+    # buildah#6892
+    buildah_tmp = "/var/tmp/buildah-tmp"
+    if os.path.isdir(buildah_tmp):
+        env["TMPDIR"] = buildah_tmp
     subprocess.check_call([
         "podman", "build",
         "--no-cache",
         "-t", fake_container_tag,
         "-f", os.fspath(fake_containerfile_path),
-    ])
+    ], env=env)
     try:
         yield fake_container_tag
     finally:
