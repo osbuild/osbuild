@@ -25,6 +25,10 @@ function template_override {
         sudo sed -i "s/config_opts\['redhat_subscription_required'\] = True/config_opts['redhat_subscription_required'] = False/" /etc/mock/templates/"$TEMPLATE"
     elif [[ "$ID" == fedora ]]; then
         TEMPLATE=fedora-branched.tpl
+        # make sure we use the correct template if a numbered branch resolves to rawhide
+        if [[ $(readlink -f "/etc/mock/$MOCK_CONFIG.cfg") == */fedora-rawhide-*.cfg ]]; then
+            TEMPLATE=fedora-rawhide.tpl
+        fi
     elif [[ "$ID" == centos ]]; then
         TEMPLATE=${ID}-stream-${VERSION_ID}.tpl
         STREAM=-stream
