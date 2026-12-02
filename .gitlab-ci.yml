@@ -41,6 +41,8 @@ RPM:
           - aws/fedora-44-aarch64
           - aws/fedora-45-x86_64
           - aws/fedora-45-aarch64
+          - aws/fedora-46-x86_64
+          - aws/fedora-46-aarch64
           - aws/centos-stream-9-x86_64
           - aws/centos-stream-9-aarch64
           - aws/centos-stream-10-x86_64

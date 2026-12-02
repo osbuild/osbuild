@@ -89,6 +89,27 @@
       }
     ]
   },
+  "fedora-46": {
+    "repos": [
+      {
+        "file": "/etc/yum.repos.d/fedora-rawhide.repo",
+        "x86_64": [
+          {
+            "title": "rawhide",
+            "name": "rawhide",
+            "baseurl": "https://rpmrepo.osbuild.org/v2/mirror/public/f46/f46-x86_64-rawhide-20261129"
+          }
+        ],
+        "aarch64": [
+          {
+            "title": "rawhide",
+            "name": "rawhide",
+            "baseurl": "https://rpmrepo.osbuild.org/v2/mirror/public/f46/f46-aarch64-rawhide-20261124"
+          }
+        ]
+      }
+    ]
+  },
   "centos-stream-9": {
     "repos": [
       {
