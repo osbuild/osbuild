@@ -53,7 +53,7 @@ menuentry 'Test this media & install ${product} ${version}' --class fedora --cla
 # Optional FIPS menu entry
 FIPS_ENTRY_TEMPLATE = """
 menuentry 'Install ${product} ${version} in FIPS mode' --class fedora --class gnu-linux --class gnu --class os {
-	linux ${kernelpath} ${root} quiet fips=1
+	linux ${kernelpath} ${root} quiet ${fipsopt}
 	initrd ${initrdpath}
 }
 """
@@ -146,6 +146,7 @@ def main(root, options):
 
     # Insert optional fips menu entry
     if fips:
+        tplt_variables["fipsopt"] = "" if "fips=1" in kopts else "fips=1"
         fips_tmpl = string.Template(FIPS_ENTRY_TEMPLATE)
         fipsentry = fips_tmpl.safe_substitute(tplt_variables)
         tplt_variables["fipsentry"] = fipsentry
