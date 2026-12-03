@@ -1,5 +1,6 @@
 #!/usr/bin/python3
 
+import os
 import subprocess
 import sys
 from unittest.mock import call, patch
@@ -12,23 +13,28 @@ TEST_INPUT = [
     (
         [
             {"var": "ssh_idle_timeout_value", "value": 60},
-        ], [
-            "--var-value", "ssh_idle_timeout_value=60",
+        ],
+        [
+            "--var-value",
+            "ssh_idle_timeout_value=60",
         ],
     ),
     (
         [
             {"var": "ssh_idle_timeout_value", "value": "60"},
-        ], [
-            "--var-value", "ssh_idle_timeout_value=60",
+        ],
+        [
+            "--var-value",
+            "ssh_idle_timeout_value=60",
         ],
     ),
     (
+        [{"var": "var1", "value": "val1"}, {"var": "var2", "value": "val2"}],
         [
-            {"var": "var1", "value": "val1"},
-            {"var": "var2", "value": "val2"}
-        ], [
-            "--var-value", "var1=val1", "--var-value", "var2=val2",
+            "--var-value",
+            "var1=val1",
+            "--var-value",
+            "var2=val2",
         ],
     ),
 ]
@@ -47,7 +53,7 @@ def fake_input_fixture():
                 "profile_id": "some-profile-id",
                 "datastream": "some-datastream",
                 "tailored_profile_id": "some-new-profile",
-            }
+            },
         },
     }
 
@@ -59,10 +65,10 @@ def fake_json_input_fixture():
         "options": {
             "filepath": "tailoring-output.xml",
             "config": {
-                "datastream": "some-datastream",
+                "datastream": "/usr/share/xml/scap/ssg/content/ssg-fedora-ds.xml",
                 "tailored_profile_id": "some-new-profile",
                 "tailoring_file": "tailoring-file.json",
-            }
+            },
         },
     }
 
@@ -75,43 +81,56 @@ def test_oscap_autotailor_overrides_smoke(mock_subprocess_run, fake_input, stage
     stage_module.main("/some/sysroot", options)
 
     assert mock_subprocess_run.call_args_list == [
-        call(["/usr/bin/autotailor", "--output", "/some/sysroot/some/filepath",
-              "--new-profile-id", "some-new-profile"] +
-             expected +
-             ["some-datastream", "some-profile-id"],
-             encoding='utf8', stdout=sys.stderr, check=True)]
+        call(
+            ["/usr/bin/autotailor", "--output", "/some/sysroot/some/filepath", "--new-profile-id", "some-new-profile"]
+            + expected
+            + ["/some/sysroot/some-datastream", "some-profile-id"],
+            encoding='utf8',
+            stdout=sys.stderr,
+            check=True,
+        )
+    ]
 
 
 @pytest.mark.parametrize(
     "test_data,expected_err",
     [
-        ({
-            "overrides": [
-                {
-                    "no": "var",
-                    "value": 50,
-                },
-            ]
-        }, "{'profile_id': 'some-profile-id', 'datastream': 'some-datastream', 'tailored_profile_id': 'some-new-profile',"
-            + " 'overrides': [{'no': 'var', 'value': 50}]} is not valid under any of the given schemas"),
-        ({
-            "overrides": [
-                {
-                    "no": "value",
-                    "var": "some",
-                },
-            ]
-        }, "{'profile_id': 'some-profile-id', 'datastream': 'some-datastream', 'tailored_profile_id': 'some-new-profile',"
-            + " 'overrides': [{'no': 'value', 'var': 'some'}]} is not valid under any of the given schemas"),
-        ({
-            "overrides": [
-                {
-                    "var": "ssh_idle_timeout_value",
-                    "value": {"some": "object"},
-                },
-            ]
-        }, "{'profile_id': 'some-profile-id', 'datastream': 'some-datastream', 'tailored_profile_id': 'some-new-profile',"
-            + " 'overrides': [{'var': 'ssh_idle_timeout_value', 'value': {'some': 'object'}}]} is not valid under any of the given schemas"),
+        (
+            {
+                "overrides": [
+                    {
+                        "no": "var",
+                        "value": 50,
+                    },
+                ]
+            },
+            "{'profile_id': 'some-profile-id', 'datastream': 'some-datastream', 'tailored_profile_id': 'some-new-profile',"
+            + " 'overrides': [{'no': 'var', 'value': 50}]} is not valid under any of the given schemas",
+        ),
+        (
+            {
+                "overrides": [
+                    {
+                        "no": "value",
+                        "var": "some",
+                    },
+                ]
+            },
+            "{'profile_id': 'some-profile-id', 'datastream': 'some-datastream', 'tailored_profile_id': 'some-new-profile',"
+            + " 'overrides': [{'no': 'value', 'var': 'some'}]} is not valid under any of the given schemas",
+        ),
+        (
+            {
+                "overrides": [
+                    {
+                        "var": "ssh_idle_timeout_value",
+                        "value": {"some": "object"},
+                    },
+                ]
+            },
+            "{'profile_id': 'some-profile-id', 'datastream': 'some-datastream', 'tailored_profile_id': 'some-new-profile',"
+            + " 'overrides': [{'var': 'ssh_idle_timeout_value', 'value': {'some': 'object'}}]} is not valid under any of the given schemas",
+        ),
     ],
 )
 @pytest.mark.parametrize("stage_schema", ["1"], indirect=True)
@@ -129,35 +148,50 @@ def test_oscap_autotailor_json_smoke(mock_subprocess_run, fake_json_input, stage
     stage_module.main("/some/sysroot", options)
 
     assert mock_subprocess_run.call_args_list == [
-        call(["/usr/bin/autotailor", "--output", "/some/sysroot/tailoring-output.xml",
-              "--new-profile-id", "some-new-profile",
-              "--json-tailoring", "/some/sysroot/tailoring-file.json", "some-datastream"],
-             encoding='utf8', stdout=sys.stderr, check=True)]
+        call(
+            [
+                "/usr/bin/autotailor",
+                "--output",
+                "/some/sysroot/tailoring-output.xml",
+                "--new-profile-id",
+                "some-new-profile",
+                "--json-tailoring",
+                "/some/sysroot/tailoring-file.json",
+                "/some/sysroot/usr/share/xml/scap/ssg/content/ssg-fedora-ds.xml",
+            ],
+            encoding='utf8',
+            stdout=sys.stderr,
+            check=True,
+        )
+    ]
 
 
 @pytest.mark.parametrize(
     "test_data,expected_err",
     [
         ({}, "{} is not valid under any of the given schemas"),
-        ({
-            "tailored_profile_id": "some-new-profile"
-        }, "{'tailored_profile_id': 'some-new-profile'}"
-            + " is not valid under any of the given schemas"),
-        ({
-            "datastream": "some-datastream",
-            "tailored_profile_id": "some-new-profile"
-        }, "{'datastream': 'some-datastream', 'tailored_profile_id': 'some-new-profile'}"
-            + " is not valid under any of the given schemas"),
-        ({
-            "datastream": "some-datastream",
-            "profile_id": "some-profile-id",
-        }, "{'datastream': 'some-datastream', 'profile_id': 'some-profile-id'}"
-            + " is not valid under any of the given schemas"),
-        ({
-            "datastream": "some-datastream",
-            "tailoring_file": "/some/tailoring/file.json"
-        }, "{'datastream': 'some-datastream', 'tailoring_file': '/some/tailoring/file.json'}"
-            + " is not valid under any of the given schemas"),
+        (
+            {"tailored_profile_id": "some-new-profile"},
+            "{'tailored_profile_id': 'some-new-profile'}" + " is not valid under any of the given schemas",
+        ),
+        (
+            {"datastream": "some-datastream", "tailored_profile_id": "some-new-profile"},
+            "{'datastream': 'some-datastream', 'tailored_profile_id': 'some-new-profile'}"
+            + " is not valid under any of the given schemas",
+        ),
+        (
+            {
+                "datastream": "some-datastream",
+                "profile_id": "some-profile-id",
+            },
+            "{'datastream': 'some-datastream', 'profile_id': 'some-profile-id'}"
+            + " is not valid under any of the given schemas",
+        ),
+        (
+            {"datastream": "some-datastream", "tailoring_file": "/some/tailoring/file.json"},
+            "{'datastream': 'some-datastream', 'tailoring_file': '/some/tailoring/file.json'}"
+            + " is not valid under any of the given schemas",
+        ),
     ],
 )
 @pytest.mark.parametrize("stage_schema", ["1"], indirect=True)
@@ -174,13 +208,13 @@ JSON_TAILORING = """{
       "id": "some-profile-id",
       "base_profile_id": "some-profile-id",
       "rules": {
-        "some-rule": {
+        "selinux_state": {
           "evaluate": true,
           "severity": "high"
         }
       },
       "variables": {
-        "some-variable": {
+        "var_sudo_logfile": {
           "value": 600
         }
       }
@@ -194,10 +228,11 @@ JSON_TAILORING = """{
     "expected_profile",
     [
         ("xccdf_org.ssgproject.content_profile_some-new-profile"),
-        ("xccdf_org.ssgproject.content_profile_some-other-profile")
-    ]
+        ("xccdf_org.ssgproject.content_profile_some-other-profile"),
+    ],
 )
 @pytest.mark.skipif(not testutil.has_executable("autotailor"), reason="no autotailor executable")
+@pytest.mark.skipif(not os.path.isfile("/usr/share/xml/scap/ssg/content/ssg-fedora-ds.xml"), reason="no fedora ssg")
 def test_oscap_autotailor_json_profile_override(fake_json_input, stage_module, expected_profile, tmp_path):
     options = fake_json_input["options"]
     options["config"]["tailored_profile_id"] = expected_profile
@@ -205,6 +240,12 @@ def test_oscap_autotailor_json_profile_override(fake_json_input, stage_module, e
     results_file = tmp_path / options["filepath"]
     tailoring_file = tmp_path / options["config"]["tailoring_file"]
     tailoring_file.write_text(JSON_TAILORING)
+
+    datastream = tmp_path / options["config"]["datastream"].lstrip("/")
+    datastream.parent.mkdir(parents=True)
+    # NOTE: The autotailor tool needs a datastream now, the files are quite large
+    # so our options are to copy it from the host or a simple symlink to the file
+    datastream.symlink_to(options["config"]["datastream"])
 
     stage_module.main(str(tmp_path), options)
 
