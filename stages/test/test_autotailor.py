@@ -79,7 +79,7 @@ def test_oscap_autotailor_overrides_smoke(mock_subprocess_run, fake_input, stage
         call(["/usr/bin/autotailor", "--output", "/some/sysroot/some/filepath",
               "--new-profile-id", "some-new-profile"] +
              expected +
-             ["some-datastream", "some-profile-id"],
+             ["/some/sysroot/some-datastream", "some-profile-id"],
              encoding='utf8', stdout=sys.stderr, check=True)]
 
 

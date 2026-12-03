@@ -63,7 +63,7 @@ def main(tree, options):
 
     # first positional arguement is for the datastream
     # second positional arguement is for the base profile
-    cmd.extend([datastream, profile])
+    cmd.extend([f"{tree}/{datastream.lstrip('/')}", profile])
 
     subprocess.run(cmd, encoding="utf8", stdout=sys.stderr, check=True)
 
