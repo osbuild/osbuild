@@ -132,7 +132,8 @@ def test_oscap_autotailor_json_smoke(mock_subprocess_run, fake_json_input, stage
     assert mock_subprocess_run.call_args_list == [
         call(["/usr/bin/autotailor", "--output", "/some/sysroot/tailoring-output.xml",
               "--new-profile-id", "some-new-profile",
-              "--json-tailoring", "/some/sysroot/tailoring-file.json", "/usr/share/xml/scap/ssg/content/ssg-fedora-ds.xml"],
+              "--json-tailoring", "/some/sysroot/tailoring-file.json",
+              "/some/sysroot/usr/share/xml/scap/ssg/content/ssg-fedora-ds.xml"],
              encoding='utf8', stdout=sys.stderr, check=True)]
 
 
@@ -207,6 +208,12 @@ def test_oscap_autotailor_json_profile_override(fake_json_input, stage_module, e
     results_file = tmp_path / options["filepath"]
     tailoring_file = tmp_path / options["config"]["tailoring_file"]
     tailoring_file.write_text(JSON_TAILORING)
+
+    datastream = tmp_path / options["config"]["datastream"].lstrip("/")
+    datastream.parent.mkdir(parents=True)
+    # NOTE: The autotailor tool needs a datastream now, the files are quite large
+    # so our options are to copy it from the host or a simple symlink to the file
+    datastream.symlink_to(options["config"]["datastream"])
 
     stage_module.main(str(tmp_path), options)
 

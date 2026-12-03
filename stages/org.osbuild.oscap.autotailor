@@ -35,7 +35,7 @@ def main(tree, options):
             "--output", f"{tree}/{filepath.lstrip('/')}",
             "--new-profile-id", tailored_profile_id,
             "--json-tailoring", f"{tree}/{tailoring_file.lstrip('/')}",
-            datastream,
+            f"{tree}/{datastream.lstrip('/')}",
         ]
 
         subprocess.run(cmd, encoding="utf8", stdout=sys.stderr, check=True)
