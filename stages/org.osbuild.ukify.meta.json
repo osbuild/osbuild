@@ -1,0 +1,66 @@
+{
+  "summary": "Build a Unified Kernel Image with ukify",
+  "description": [
+    "Assemble an EFI stub, a Linux kernel, OS release metadata, and optional",
+    "initrds and kernel command line into a Unified Kernel Image.",
+    "Host commands: ukify"
+  ],
+  "schema_2": {
+    "inputs": {
+      "type": "object",
+      "minProperties": 1,
+      "additionalProperties": {
+        "type": "object"
+      }
+    },
+    "options": {
+      "additionalProperties": false,
+      "required": [
+        "filename",
+        "linux",
+        "stub",
+        "os_release"
+      ],
+      "properties": {
+        "filename": {
+          "description": "Path of the output UKI in the tree",
+          "type": "string",
+          "minLength": 1
+        },
+        "linux": {
+          "description": "Input URL of the Linux kernel binary",
+          "type": "string",
+          "pattern": "^input://[^/]+/.+"
+        },
+        "stub": {
+          "description": "Input URL of the EFI stub for the target architecture",
+          "type": "string",
+          "pattern": "^input://[^/]+/.+"
+        },
+        "os_release": {
+          "description": "Input URL of the os-release file to embed",
+          "type": "string",
+          "pattern": "^input://[^/]+/.+"
+        },
+        "initrd": {
+          "description": "Ordered input URLs of the initrd files",
+          "type": "array",
+          "minItems": 1,
+          "items": {
+            "type": "string",
+            "pattern": "^input://[^/]+/.+"
+          }
+        },
+        "cmdline": {
+          "description": "Kernel command line passed to ukify. See ukify(1) for @path syntax.",
+          "type": "string"
+        },
+        "uname": {
+          "description": "Kernel release to embed in the .uname section",
+          "type": "string",
+          "minLength": 1
+        }
+      }
+    }
+  }
+}
