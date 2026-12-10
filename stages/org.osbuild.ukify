@@ -1,0 +1,31 @@
+#!/usr/bin/python3
+import subprocess
+import sys
+
+import osbuild.api
+from osbuild.util import parsing
+
+
+def main(args):
+    options = args["options"]
+    linux = parsing.parse_location(options["linux"], args)
+    stub = parsing.parse_location(options["stub"], args)
+    os_release = parsing.parse_location(options["os_release"], args)
+    output = parsing.parse_location("tree:///" + options["filename"].lstrip("/"), args)
+
+    cmd = [
+        "ukify", "build", "--config=/dev/null",
+        f"--linux={linux}", f"--stub={stub}", f"--os-release=@{os_release}", f"--output={output}",
+    ]
+    for location in options.get("initrd", []):
+        cmd.append(f"--initrd={parsing.parse_location(location, args)}")
+    if "uname" in options:
+        cmd.append(f"--uname={options['uname']}")
+    if "cmdline" in options:
+        cmd.append(f"--cmdline={options['cmdline']}")
+    subprocess.run(cmd, check=True)
+    return 0
+
+
+if __name__ == "__main__":
+    sys.exit(main(osbuild.api.arguments()))
