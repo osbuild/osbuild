@@ -87,6 +87,10 @@ class Context:
     def set_pipeline(self, pipeline: osbuild.Pipeline):
         self._pipeline_name = pipeline.name
         self._pipeline_id = pipeline.id
+        # a new pipeline has not started any of its stages yet, so do not
+        # carry over the stage of the previous pipeline
+        self._stage_name = None
+        self._stage_id = None
 
     @property
     def stage_name(self):

@@ -321,6 +321,9 @@ def test_json_progress_monitor():
         assert logitem["progress"]["progress"]["name"] == "pipeline: test-pipeline-second"
         assert logitem["context"]["origin"] == "osbuild.monitor"
         assert logitem["context"]["pipeline"]["name"] == "test-pipeline-second"
+        # the stage of the previous pipeline must not leak into the new one
+        assert "name" not in logitem["context"]["pipeline"]["stage"]
+        assert "id" not in logitem["context"]["pipeline"]["stage"]
         i += 1
 
         logitem = json.loads(log[i])
