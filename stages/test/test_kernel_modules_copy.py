@@ -55,3 +55,33 @@ def test_missing_kernel(tmp_path, stage_module):
 def test_invalid_version(tmp_path, stage_module, version):
     with pytest.raises(ValueError, match="Invalid kernel version"):
         stage_module.main({"tree": {"path": str(tmp_path)}}, str(tmp_path / "out"), {"kernel_version": version})
+
+
+@pytest.mark.parametrize("path", ["", ".", "..", "/dtb", "dtb/../foo", "dtb/.", "dtb//foo", "dtb/"])
+def test_invalid_exclusion(stage_schema, path):
+    options = {"kernel_version": "test", "exclude": [path]}
+    assert not stage_schema.validate({"type": STAGE_NAME, "options": options}).valid
+
+
+def test_exclude(tmp_path, stage_module, stage_schema):
+    modules = tmp_path / "usr/lib/modules/test"
+    for vendor in ("broadcom", "rockchip"):
+        directory = modules / "dtb" / vendor
+        directory.mkdir(parents=True)
+        for name in ("a.dtb", "b.dtb"):
+            (directory / name).touch()
+    (modules / "build").touch()
+    (modules / "extra").mkdir()
+    (modules / "link").symlink_to("dtb")
+    options = {
+        "kernel_version": "test",
+        "exclude": ["extra", "dtb/broadcom", "dtb/rockchip/a.dtb", "dtb/rockchip/*.dtb", "link/broadcom"],
+    }
+    assert stage_schema.validate({"type": STAGE_NAME, "options": options}).valid
+    stage_module.main({"tree": {"path": str(tmp_path)}}, str(tmp_path / "out"), options)
+
+    target = tmp_path / "out/usr/lib/modules/test"
+    assert sorted(p.name for p in target.iterdir()) == ["dtb", "link"]
+    assert os.readlink(target / "link") == "dtb"
+    assert not (target / "dtb/broadcom").exists()
+    assert [p.name for p in (target / "dtb/rockchip").iterdir()] == ["b.dtb"]

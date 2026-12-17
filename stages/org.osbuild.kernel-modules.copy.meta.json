@@ -31,6 +31,14 @@
           "type": "string",
           "minLength": 1,
           "pattern": "^(?!\\.{1,2}$)[^/]+$"
+        },
+        "exclude": {
+          "description": "Additional files or subtrees to skip. Paths are exact, relative to the kernel release directory, with no glob expansion.",
+          "type": "array",
+          "items": {
+            "type": "string",
+            "pattern": "^(?!\\.{1,2}(?:/|$))[^/]+(?:/(?!\\.{1,2}(?:/|$))[^/]+)*$"
+          }
         }
       }
     }
