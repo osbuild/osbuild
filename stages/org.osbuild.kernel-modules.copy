@@ -1,11 +1,33 @@
 #!/usr/bin/python3
-"""Copy a kernel's module tree without its kernel image or build artifacts."""
+"""Copy a kernel's module tree without its kernel image, build artifacts, or other
+custom exclusions."""
 
 import pathlib
+import shutil
 import subprocess
 import sys
 
 import osbuild.api
+
+
+def copy_tree(source, target, excluded):
+    for entry in sorted(source.iterdir()):
+        if entry.name in excluded:
+            continue
+
+        # only descend into trees that match exclusions otherwise we still use
+        # cp -a
+        prefix = entry.name + "/"
+        nested = {path[len(prefix):] for path in excluded if path.startswith(prefix)}
+        if nested and not entry.is_symlink() and entry.is_dir():
+            dest = target / entry.name
+            if dest.is_symlink():
+                raise ValueError(f"Cannot copy directory into symlink: {dest}")
+            dest.mkdir(exist_ok=True)
+            copy_tree(entry, dest, nested)
+            shutil.copystat(entry, dest)
+        else:
+            subprocess.run(["cp", "-a", "--reflink=auto", str(entry), str(target) + "/"], check=True)
 
 
 def main(inputs, tree, options):
@@ -24,9 +46,9 @@ def main(inputs, tree, options):
         "vmlinuz", ".vmlinuz.hmac", "vmlinux", "initramfs.img", "initrd.img",
         "build", "source", "config", "System.map", "symvers.xz", "systemtap",
     }
-    for entry in sorted(source.iterdir()):
-        if entry.name not in excluded:
-            subprocess.run(["cp", "-a", "--reflink=auto", str(entry), str(target) + "/"], check=True)
+    excluded.update(options.get("exclude", []))
+
+    copy_tree(source, target, excluded)
 
     return 0
 
