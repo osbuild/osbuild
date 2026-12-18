@@ -48,7 +48,10 @@ def assert_object_equal(obj1, obj2):
 
 def instantiate_solver(solver_class, cachedir, persistdir, repo_servers):
     """Prepare a solver object for testing."""
-    repo_configs = [Repository.from_request(repo_id=r["name"], baseurl=[r["address"]]) for r in repo_servers]
+    repo_configs = [
+        Repository.from_request(repo_id=r["name"], baseurl=[r["address"]], gpgkey=r.get("gpgkey", []))
+        for r in repo_servers
+    ]
     return solver_class(
         config=SolverConfig(
             arch="x86_64",

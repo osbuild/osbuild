@@ -331,6 +331,29 @@ def test_dnf5_repo_config_to_repository():
     assert_object_equal(repository, TEST_REPOSITORY)
 
 
+def test_dnf5_expands_result_urls(tmp_path):
+    dnf5_solver = pytest.importorskip("osbuild.solver.dnf5")
+    repo_dir = tmp_path / "9" / "x86_64"
+    repo_dir.parent.mkdir()
+    repo_dir.symlink_to(os.path.abspath("test/data/testrepos/custom"))
+    (repo_dir.parent / "key-x86_64").write_text("test key", encoding="utf-8")
+    repos = [{
+        "name": "custom",
+        "address": f"{tmp_path.as_uri()}/$releasever/$basearch",
+        "gpgkey": [f"{tmp_path.as_uri()}/$releasever/key-$basearch"],
+    }]
+    solver = instantiate_solver(dnf5_solver.DNF5, tmp_path / "cache", tmp_path / "persist", repos)
+
+    result = solver.depsolve(DepsolveCmdArgs(transactions=[
+        DepsolveTransaction(package_specs=["pkg-with-no-deps"]),
+    ]))
+
+    assert result.repositories[0].baseurl == [repo_dir.as_uri()]
+    assert result.repositories[0].gpgkey == ["test key"]
+    package = result.transactions[0][0]
+    assert package.remote_locations == [f"{repo_dir.as_uri()}/{package.location}"]
+
+
 def _instantiate_dnf4_dnf5_solvers(tmp_path, repo_servers):
     """
     Instantiate DNF4 and DNF5 solvers for testing.

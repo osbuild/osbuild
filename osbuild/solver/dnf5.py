@@ -68,6 +68,7 @@ def _dnf_pkg_to_package(pkg: dnf5.rpm.Package) -> model.Package:
     """
     Convert a dnf5.rpm.Package to an RPM Package.
     """
+    substitute = pkg.get_base().get_vars().substitute
     kwargs = {
         "name": pkg.get_name(),
         "version": pkg.get_version(),
@@ -97,7 +98,7 @@ def _dnf_pkg_to_package(pkg: dnf5.rpm.Package) -> model.Package:
         "supplements": sorted([_reldep_to_dependency(p) for p in pkg.get_supplements()], key=str),
         "files": list(pkg.get_files()),
         "location": pkg.get_location() or "",
-        "remote_locations": list(pkg.get_remote_locations()),
+        "remote_locations": [substitute(url) for url in pkg.get_remote_locations()],
         "repo_id": pkg.get_repo().get_id() or "",
         "reason": pkg.get_reason() or "",
     }
@@ -121,17 +122,20 @@ def _dnf_repo_to_repository(
     Convert a dnf5.repo.Repo to a Repository.
     """
     repo_cfg = repo.get_config()
+    substitute = repo.get_base().get_vars().substitute
+    metalink = get_string_option(repo_cfg.get_metalink_option())
+    mirrorlist = get_string_option(repo_cfg.get_mirrorlist_option())
     metadata_expire = get_string_option(repo_cfg.get_metadata_expire_option())
     return model.Repository(
         repo_id=repo.get_id(),
         name=repo.get_name(),
-        baseurl=list(repo_cfg.get_baseurl_option().get_value()),
-        metalink=get_string_option(repo_cfg.get_metalink_option()),
-        mirrorlist=get_string_option(repo_cfg.get_mirrorlist_option()),
+        baseurl=[substitute(url) for url in repo_cfg.get_baseurl_option().get_value()],
+        metalink=substitute(metalink) if metalink else metalink,
+        mirrorlist=substitute(mirrorlist) if mirrorlist else mirrorlist,
         gpgcheck=repo_cfg.get_pkg_gpgcheck_option().get_value(),
         repo_gpgcheck=repo_cfg.get_repo_gpgcheck_option().get_value(),
         gpgkey=read_keys(
-            repo_cfg.get_gpgkey_option().get_value(),
+            [substitute(url) for url in repo_cfg.get_gpgkey_option().get_value()],
             root_dir if repo.get_id() not in request_repo_ids else None
         ),
         sslverify=repo_cfg.get_sslverify_option().get_value(),
