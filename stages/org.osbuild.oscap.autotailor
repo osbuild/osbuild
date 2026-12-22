@@ -35,7 +35,7 @@ def main(tree, options):
             "--output", f"{tree}/{filepath.lstrip('/')}",
             "--new-profile-id", tailored_profile_id,
             "--json-tailoring", f"{tree}/{tailoring_file.lstrip('/')}",
-            datastream,
+            f"{tree}/{datastream.lstrip('/')}",
         ]
 
         subprocess.run(cmd, encoding="utf8", stdout=sys.stderr, check=True)
@@ -63,7 +63,7 @@ def main(tree, options):
 
     # first positional arguement is for the datastream
     # second positional arguement is for the base profile
-    cmd.extend([datastream, profile])
+    cmd.extend([f"{tree}/{datastream.lstrip('/')}", profile])
 
     subprocess.run(cmd, encoding="utf8", stdout=sys.stderr, check=True)
 
