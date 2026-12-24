@@ -2,11 +2,13 @@
 
 import codecs
 import contextlib
+import ctypes
 import errno
 import io
 import json
 import os
 import selectors
+import shutil
 import subprocess
 import sys
 import time
@@ -260,6 +262,10 @@ load_modules = [
     "loop"
 ]
 
+# The host files may not be owned by root here, which breaks setuid programs like mount
+PR_SET_NO_NEW_PRIVS = 38
+ctypes.CDLL(None).prctl(PR_SET_NO_NEW_PRIVS, 1, 0, 0, 0)
+
 if os.path.exists("/etc/selinux/config"):
     subprocess.run(["mount", "-t", "selinuxfs", "none", "/sys/fs/selinux"], check=True)
     subprocess.run(["/usr/sbin/load_policy", "-i"], check=True)
@@ -286,6 +292,10 @@ for subdir in os.listdir("/sys/fs/virtiofs"):
             print(f"Mounting virtiofs {tag} at {dst}")
             subprocess.run(["mount", "-t", "virtiofs", tag, dst], check=True)
             mounts[tag] = dst
+
+if "emulator" in mounts:
+    subprocess.run(["mount", "-t", "binfmt_misc", "none", "/proc/sys/fs/binfmt_misc"], check=True)
+    shutil.copyfile(f"{mounts['emulator']}/binfmt", "/proc/sys/fs/binfmt_misc/register")
 
 if "containers" in mounts:
     os.makedirs("/var/lib/containers/storage")
