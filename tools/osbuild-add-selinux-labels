@@ -3,10 +3,9 @@
 
 When running osbuild as a regular user, osbuild cannot set
 security.selinux xattrs with type labels unknown to the host
-policy. This tool declares those types in a minimal SELinux module (no
-allow rules), making them known to the kernel (but having no
-permissions) so that context validation succeeds without requiring
-CAP_MAC_ADMIN.
+policy. This tool declares those types and adds them to file_type in
+a minimal SELinux module. This makes the labels valid and lets the host's
+existing file relabeling rules apply without requiring CAP_MAC_ADMIN.
 """
 
 import argparse
@@ -30,18 +29,17 @@ def run_semodule(args, check=True, cwd=None):
     return subprocess.run(["semodule"] + args, capture_output=True, text=True, check=check, cwd=cwd)
 
 
-def get_module_types():
-    """Extract the current set of types from the osbuild-labels module."""
+def read_module_cil():
     with tempfile.TemporaryDirectory() as tmpdir:
         r = run_semodule(["-H", "-E", MODULE_NAME], check=False, cwd=tmpdir)
         if r.returncode != 0:
-            return set()
+            return ""
         cil_path = os.path.join(tmpdir, f"{MODULE_NAME}.cil")
         try:
             with open(cil_path) as f:
-                content = f.read()
+                return f.read()
         except FileNotFoundError:
-            return set()
+            return ""
         except PermissionError as e:
             # semodule runs under sudo and writes the extracted module as
             # root; a restrictive root umask can leave it unreadable to us.
@@ -49,10 +47,10 @@ def get_module_types():
             # which would drop the already-declared types on the next install.
             print(f"Error: cannot read extracted module {cil_path}: {e}", file=sys.stderr)
             sys.exit(1)
-    types = set()
-    for m in re.finditer(r"\(type\s+(\S+)\)", content):
-        types.add(m.group(1))
-    return types
+
+
+def get_module_types(cil):
+    return set(re.findall(r"\(type\s+(\S+)\)", cil))
 
 
 def get_policy_types():
@@ -73,15 +71,19 @@ def get_policy_types():
 
 
 def generate_cil(types):
-    lines = [f"(type {t})" for t in sorted(types)]
-    return "\n".join(lines) + "\n"
+    names = sorted(types)
+    if not names:
+        return ""
+    lines = [f"(type {name})\n" for name in names]
+    lines.append(f"(typeattributeset file_type ({' '.join(names)}))\n")
+    return "".join(lines)
 
 
-def install_module(types):
+def install_module(cil):
     with tempfile.TemporaryDirectory() as tmpdir:
         cil_path = os.path.join(tmpdir, f"{MODULE_NAME}.cil")
         with open(cil_path, "w") as f:
-            f.write(generate_cil(types))
+            f.write(cil)
         try:
             run_semodule(["-i", cil_path], check=True)
         except subprocess.CalledProcessError as e:
@@ -98,7 +100,8 @@ def remove_module():
 
 def cmd_add(args):
     policy_types = get_policy_types()
-    current = get_module_types()
+    current_cil = read_module_cil()
+    current = get_module_types(current_cil)
     to_add = set()
     for t in args.types:
         if t in current:
@@ -108,18 +111,20 @@ def cmd_add(args):
         else:
             to_add.add(t)
 
-    if not to_add:
+    cil = generate_cil(current | to_add)
+    if not cil or cil == current_cil:
         verbose("No new types to add.")
         return
 
-    new_types = current | to_add
-    install_module(new_types)
+    install_module(cil)
+    if not to_add:
+        verbose(f"Updated file types in {MODULE_NAME}.")
     for t in sorted(to_add):
         verbose(f"Added type '{t}'.")
 
 
 def cmd_remove(args):
-    current = get_module_types()
+    current = get_module_types(read_module_cil())
     if not current:
         verbose(f"Module {MODULE_NAME} does not exist, nothing to remove.")
         return
@@ -137,7 +142,7 @@ def cmd_remove(args):
 
     remaining = current - to_remove
     if remaining:
-        install_module(remaining)
+        install_module(generate_cil(remaining))
     else:
         remove_module()
     for t in sorted(to_remove):
@@ -145,7 +150,7 @@ def cmd_remove(args):
 
 
 def cmd_clear(args):
-    current = get_module_types()
+    current = get_module_types(read_module_cil())
     if not current:
         verbose(f"Module {MODULE_NAME} does not exist, nothing to clear.")
         return
@@ -154,7 +159,7 @@ def cmd_clear(args):
 
 
 def cmd_list(args):
-    current = get_module_types()
+    current = get_module_types(read_module_cil())
     if not current:
         verbose(f"Module {MODULE_NAME} does not exist or has no types.")
         return
