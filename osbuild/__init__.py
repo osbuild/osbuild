@@ -10,7 +10,7 @@ independent of osbuild but used across the osbuild codebase.
 
 from .pipeline import Manifest, Pipeline, Stage
 
-__version__ = "200"
+__version__ = "201"
 
 __all__ = [
     "Manifest",
