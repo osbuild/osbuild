@@ -247,6 +247,27 @@ def create_initrd(libdir, rootfs_dir, dest, extra_modules=None):
         builder.write(dest)
 
 
+def elf_machine(path: str) -> bytes:
+    """Returns the architecture field (e_machine) of the ELF header, in the byte order of the file"""
+    with open(path, "rb") as f:
+        return f.read(20)[18:]
+
+
+def export_emulator(tree: str, dest: Path) -> None:
+    """Writes the emulator the host uses for tree, and its binfmt_misc rule, to dest"""
+    # binfmt_misc is not visible in containers, so check what the kernel really runs
+    with subprocess.Popen(["chroot", tree, "/usr/bin/bash", "-c", "echo; read"],
+                          stdin=subprocess.PIPE, stdout=subprocess.PIPE) as proc:
+        assert proc.stdout is not None
+        if not proc.stdout.readline():
+            raise RuntimeError(f"Can't run programs from {tree}, is an emulator registered?")
+        shutil.copy(f"/proc/{proc.pid}/exe", dest / "emulator")
+
+    # F makes this work in the build root, where the emulator doesn't exist
+    magic = "".join(f"\\x{b:02x}" for b in elf_machine(f"{tree}/usr/bin/bash"))
+    (dest / "binfmt").write_text(f":emulator:M:18:{magic}::/run/osbuildvm/emulator/emulator:F")
+
+
 def find_virtiofsd():
     binary_name = "virtiofsd"
     bin_dirs = ["/usr/libexec", "/usr/lib", "/usr/lib/qemu"]
@@ -375,6 +396,14 @@ class Qemu:
         self.virtiofs: Dict[str, Tuple[str, Virtiofsd]] = {}
         self._proc: Optional[subprocess.Popen] = None
 
+        # The vm can't run the kernel of another architecture, so use the host root
+        emulator_dir: Optional[Path] = None
+        if elf_machine(f"{rootfs_path}/usr/bin/bash") != elf_machine("/proc/self/exe"):
+            emulator_dir = Path(self._tmpdir.name) / "emulator"
+            emulator_dir.mkdir()
+            export_emulator(rootfs_path, emulator_dir)
+            rootfs_path = "/"
+
         kerneldir = find_kernel_dir(rootfs_path)
         kernel_path = kerneldir / "vmlinuz"
 
@@ -442,6 +471,8 @@ class Qemu:
         self.add_virtiofs(rootfs_path, "rootfs", readonly=True)
         self.add_virtiofs(modpath, "mnt0", readonly=True)
         self.add_virtiofs(libdir_path, "libdir", readonly=True)
+        if emulator_dir:
+            self.add_virtiofs(str(emulator_dir), "emulator", readonly=True)
         try:
             container_storage_conf = host.get_container_storage()
             container_storage = container_storage_conf["storage"].get("graphroot", "/var/lib/containers/storage")
